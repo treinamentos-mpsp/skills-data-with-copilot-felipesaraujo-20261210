@@ -1,0 +1,49 @@
+name: Bônus — ETL de vinhos
+
+on:
+  push:
+    paths:
+      - "lab/**"
+      - ".github/workflows/bonus-data.yml"
+  pull_request:
+    paths:
+      - "lab/**"
+      - ".github/workflows/bonus-data.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  etl:
+    name: Verificar módulos e executar ETL
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependências
+        run: python -m pip install -r lab/requirements.txt
+
+      - name: Verificar os quatro módulos
+        run: python lab/check.py --module all
+
+      - name: Executar o ETL
+        run: python -m lab.bonus_module.pipeline
+
+      - name: Publicar resumo no Job Summary
+        run: cat lab/outputs/bonus/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar CSV como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bonus-wine-summary
+          path: lab/outputs/bonus/summary.csv
+          if-no-files-found: error
+          retention-days: 7
